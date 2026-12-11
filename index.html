@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日语基础速查</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1f3a5f">
+<style>
+html,body{margin:0;background:#f4f7fa;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+#boot{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#1f3a5f;gap:12px;font-size:14px}
+.spin{width:26px;height:26px;border:3px solid #dbe4ec;border-top-color:#1f3a5f;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="boot"><div class="spin"></div><div>正在加载…</div></div>
+<script>
+(function(){
+  var boot = document.getElementById('boot');
+  var parts = ['payload.part1','payload.part2','payload.part3','payload.part4'];
+  Promise.all(parts.map(function(p){
+    return fetch('./' + p, {cache:'no-store'}).then(function(r){
+      if(!r.ok) throw new Error(p + ' HTTP ' + r.status);
+      return r.text();
+    });
+  })).then(function(texts){
+    var b64 = texts.join('').replace(/\s+/g,'');
+    var bin = Uint8Array.from(atob(b64), function(c){ return c.charCodeAt(0); });
+    if (typeof DecompressionStream !== 'function') throw new Error('浏览器不支持解压，请换新版手机浏览器');
+    var ds = new DecompressionStream('gzip');
+    return new Response(new Blob([bin]).stream().pipeThrough(ds)).text();
+  }).then(function(html){
+    document.open();
+    document.write(html);
+    document.close();
+  }).catch(function(e){
+    boot.innerHTML = '<div style="color:#c0392b">加载失败：' + (e && e.message ? e.message : e) + '</div><div style="font-size:12px;color:#777">检查网络后刷新重试</div>';
+  });
+})();
+</script>
+</body>
+</html>
