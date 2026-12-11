@@ -20,7 +20,7 @@ html,body{margin:0;background:#f4f7fa;font-family:-apple-system,"Segoe UI","Micr
   var boot = document.getElementById('boot');
   var parts = ['payload.part1','payload.part2','payload.part3','payload.part4'];
   Promise.all(parts.map(function(p){
-    return fetch('./' + p, {cache:'no-store'}).then(function(r){
+    return fetch('./' + p).then(function(r){
       if(!r.ok) throw new Error(p + ' HTTP ' + r.status);
       return r.text();
     });
