@@ -8,23 +8,47 @@
 <meta name="theme-color" content="#1f3a5f">
 <style>
 html,body{margin:0;background:#f4f7fa;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
-#boot{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#1f3a5f;gap:12px;font-size:14px}
+#boot{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#1f3a5f;gap:12px;font-size:14px;text-align:center;padding:0 24px}
 .spin{width:26px;height:26px;border:3px solid #dbe4ec;border-top-color:#1f3a5f;border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
-<div id="boot"><div class="spin"></div><div>正在加载…</div></div>
+<div id="boot"><div class="spin"></div><div id="msg">正在加载…</div></div>
 <script>
 (function(){
   var boot = document.getElementById('boot');
+  var msg = document.getElementById('msg');
   var parts = ['payload.part1','payload.part2','payload.part3','payload.part4'];
-  Promise.all(parts.map(function(p){
-    return fetch('./' + p).then(function(r){
-      if(!r.ok) throw new Error(p + ' HTTP ' + r.status);
-      return r.text();
-    });
-  })).then(function(texts){
+
+  function withTimeout(p, delay){
+    return Promise.race([p, new Promise(function(res){ setTimeout(function(){ res(null); }, delay); })]);
+  }
+
+  var swReady = ('serviceWorker' in navigator)
+    ? withTimeout(
+        navigator.serviceWorker.register('./sw4.js', { updateViaCache: 'none' })
+          .then(function(reg){
+            return reg.update().catch(function(){}).then(function(){
+              return navigator.serviceWorker.ready;
+            });
+          })
+          .catch(function(){ return null; }),
+        9000
+      )
+    : Promise.resolve(null);
+
+  msg.textContent = '正在准备离线缓存，请稍等…';
+
+  swReady.then(function(){
+    msg.textContent = '正在加载内容…';
+    return Promise.all(parts.map(function(p){
+      return fetch('./' + p).then(function(r){
+        if(!r.ok) throw new Error(p + ' HTTP ' + r.status);
+        return r.text();
+      });
+    }));
+  }).then(function(texts){
     var b64 = texts.join('').replace(/\s+/g,'');
     var bin = Uint8Array.from(atob(b64), function(c){ return c.charCodeAt(0); });
     if (typeof DecompressionStream !== 'function') throw new Error('浏览器不支持解压，请换新版手机浏览器');
