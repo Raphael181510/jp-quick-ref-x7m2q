@@ -1,5 +1,14 @@
-const CACHE = 'jp-kihon-sokushu-v2';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE = 'jp-kihon-sokushu-v3';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg',
+  './payload.part1',
+  './payload.part2',
+  './payload.part3',
+  './payload.part4'
+];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }).then(function(){ return self.skipWaiting(); }));
 });
